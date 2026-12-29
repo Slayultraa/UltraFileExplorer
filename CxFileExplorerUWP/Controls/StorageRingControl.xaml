@@ -1,0 +1,64 @@
+<UserControl
+    x:Class="CxFileExplorerUWP.Controls.StorageRingControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Width="156"
+    Height="156">
+
+    <Grid>
+        <!-- Translucent full circular track -->
+        <Ellipse
+            Width="156"
+            Height="156"
+            Stroke="#66FFFFFF"
+            StrokeThickness="6" />
+
+        <!-- Active white arc segment drawn from 12 o'clock clockwise -->
+        <Path
+            x:Name="ProgressArcPath"
+            Stroke="White"
+            StrokeThickness="6"
+            StrokeStartLineCap="Round"
+            StrokeEndLineCap="Round" />
+
+        <!-- Center readout matching Cx File Explorer hero ring -->
+        <StackPanel
+            VerticalAlignment="Center"
+            HorizontalAlignment="Center"
+            Margin="14,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock
+                    x:Name="PercentNumberText"
+                    Text="0"
+                    FontSize="38"
+                    FontWeight="Light"
+                    Foreground="White"
+                    LineHeight="40" />
+                <TextBlock
+                    Text="%"
+                    FontSize="17"
+                    FontWeight="Normal"
+                    Foreground="#E6FFFFFF"
+                    VerticalAlignment="Bottom"
+                    Margin="2,0,0,6" />
+            </StackPanel>
+            <TextBlock
+                x:Name="TitleText"
+                Text="Main storage"
+                FontSize="13.5"
+                FontWeight="SemiBold"
+                Foreground="White"
+                HorizontalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                Margin="0,1,0,0" />
+            <TextBlock
+                x:Name="SubtitleText"
+                Text="Loading..."
+                FontSize="11.5"
+                Foreground="#E0FFFFFF"
+                HorizontalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                Margin="0,2,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>

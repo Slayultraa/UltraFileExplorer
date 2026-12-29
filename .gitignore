@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+AppPackages/
+BundleArtifacts/
+.vs/
+*.user
+*.suo
+*.cache
+
+# NuGet local package cache
+.nuget/
+
+# Generated packages and private signing keys
+*.appx
+*.appxbundle
+*.appxsym
+*.pfx
+*.cer
