@@ -40,6 +40,7 @@ namespace CxFileExplorerUWP.Views
             AccentThemeService.Instance.ApplyMobileStatusBar();
             SystemNavigationManager.GetForCurrentView().AppViewBackButtonVisibility = AppViewBackButtonVisibility.Collapsed;
 
+            RefreshAddedFolders();
             RefreshSavedNetworkLocations();
             await LoadStorageSummariesAsync();
         }
@@ -466,6 +467,127 @@ namespace CxFileExplorerUWP.Views
             }
         }
 
+        private void RefreshAddedFolders()
+        {
+            AddedFoldersGrid.Children.Clear();
+            AddedFoldersGrid.RowDefinitions.Clear();
+
+            var folders = StorageService.LoadAddedFolders();
+            if (folders.Count == 0) return;
+
+            int rowCount = (folders.Count + 2) / 3;
+            for (int r = 0; r < rowCount; r++)
+            {
+                AddedFoldersGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+
+            for (int i = 0; i < folders.Count; i++)
+            {
+                var item = folders[i];
+                var btn = new Button
+                {
+                    Style = (Style)Application.Current.Resources["FlatButtonStyle"],
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0, 6, 0, 22),
+                    Tag = item
+                };
+
+                var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                stack.Children.Add(new Border
+                {
+                    Width = 64,
+                    Height = 64,
+                    CornerRadius = new CornerRadius(32),
+                    Background = AccentThemeService.Instance.AccentBrush,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Child = new FontIcon
+                    {
+                        Glyph = "\uE8B7",
+                        FontSize = 27,
+                        Foreground = new SolidColorBrush(Colors.White)
+                    }
+                });
+                stack.Children.Add(new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(item.Name) ? "Folder" : item.Name,
+                    FontSize = 13.5,
+                    Foreground = new SolidColorBrush(AccentThemeService.TextPrimaryColor),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    TextAlignment = TextAlignment.Center,
+                    Margin = new Thickness(4, 9, 4, 0),
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+
+                btn.Content = stack;
+                btn.Click += OnSavedFolderTileClick;
+                btn.RightTapped += OnSavedFolderTileHold;
+                btn.Holding += OnSavedFolderTileHold;
+
+                Grid.SetRow(btn, i / 3);
+                Grid.SetColumn(btn, i % 3);
+                AddedFoldersGrid.Children.Add(btn);
+            }
+        }
+
+        private async void OnSavedFolderTileClick(object sender, RoutedEventArgs e)
+        {
+            var item = (sender as FrameworkElement)?.Tag as SavedFolderItem;
+            if (item == null) return;
+
+            var folder = await StorageService.GetFolderByTokenAsync(item.Token);
+            if (folder != null)
+            {
+                Frame.Navigate(typeof(FileBrowserPage), new BrowserNavigationArgs
+                {
+                    Kind = BrowserTargetKind.CustomFolder,
+                    Title = string.IsNullOrWhiteSpace(item.Name) ? folder.Name : item.Name,
+                    Folder = folder,
+                    FutureAccessToken = item.Token
+                });
+            }
+            else
+            {
+                var dlg = new ContentDialog
+                {
+                    Title = "Folder unavailable",
+                    Content = "This folder could not be accessed. You can remove it and add it again.",
+                    PrimaryButtonText = "Remove",
+                    SecondaryButtonText = "Close"
+                };
+                if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+                {
+                    StorageService.RemoveSavedFolder(item.Id);
+                    RefreshAddedFolders();
+                }
+            }
+        }
+
+        private void OnSavedFolderTileHold(object sender, RoutedEventArgs e)
+        {
+            var item = (sender as FrameworkElement)?.Tag as SavedFolderItem;
+            if (item == null) return;
+
+            var flyout = new MenuFlyout();
+            var pinItem = new MenuFlyoutItem { Text = "Pin / Unpin on Start" };
+            pinItem.Click += async (s, args) =>
+            {
+                string tileId = "CxTile_" + item.Id;
+                await LiveTileService.TogglePinSecondaryTileAsync(tileId, item.Name, "nav=folder|" + item.Token);
+            };
+
+            var removeItem = new MenuFlyoutItem { Text = "Remove from app" };
+            removeItem.Click += (s, args) =>
+            {
+                StorageService.RemoveSavedFolder(item.Id);
+                RefreshAddedFolders();
+            };
+
+            flyout.Items.Add(pinItem);
+            flyout.Items.Add(removeItem);
+            flyout.ShowAt(sender as FrameworkElement);
+        }
+
         private async void OnPickFolderClick(object sender, RoutedEventArgs e)
         {
             try
@@ -479,13 +601,34 @@ namespace CxFileExplorerUWP.Views
                 if (folder != null)
                 {
                     string token = StorageApplicationPermissions.FutureAccessList.Add(folder);
-                    Frame.Navigate(typeof(FileBrowserPage), new BrowserNavigationArgs
+                    SavedFolderItem saved = StorageService.AddSavedFolder(folder, token);
+                    RefreshAddedFolders();
+
+                    var dlg = new ContentDialog
                     {
-                        Kind = BrowserTargetKind.CustomFolder,
-                        Title = folder.Name,
-                        Folder = folder,
-                        FutureAccessToken = token
-                    });
+                        Title = saved.Name,
+                        Content = "Folder added to the LOCAL menu. Hold its tile anytime to pin or remove it.",
+                        PrimaryButtonText = "Pin to Start",
+                        SecondaryButtonText = "Open folder",
+                        CloseButtonText = "Done"
+                    };
+
+                    var result = await dlg.ShowAsync();
+                    if (result == ContentDialogResult.Primary)
+                    {
+                        string tileId = "CxTile_" + saved.Id;
+                        await LiveTileService.TogglePinSecondaryTileAsync(tileId, saved.Name, "nav=folder|" + saved.Token);
+                    }
+                    else if (result == ContentDialogResult.Secondary)
+                    {
+                        Frame.Navigate(typeof(FileBrowserPage), new BrowserNavigationArgs
+                        {
+                            Kind = BrowserTargetKind.CustomFolder,
+                            Title = saved.Name,
+                            Folder = folder,
+                            FutureAccessToken = saved.Token
+                        });
+                    }
                 }
             }
             catch

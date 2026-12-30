@@ -19,6 +19,7 @@ namespace CxFileExplorerUWP.Services
         private const string CacheFolderName = "CxTempCache";
         private const string MainStorageTokenKey = "MainStorageFolderToken";
         private const string DownloadsTokenKey = "DownloadsFolderToken";
+        private const string AddedFoldersSettingsKey = "SavedAddedFolders";
         private const ulong LargeFileThresholdBytes = 10UL * 1024UL * 1024UL; // 10 MB
 
         public static string LastInternalSourceDebug { get; private set; } = "Not scanned yet";
@@ -60,6 +61,100 @@ namespace CxFileExplorerUWP.Services
             }
             catch { }
             return null;
+        }
+
+        public static List<SavedFolderItem> LoadAddedFolders()
+        {
+            var list = new List<SavedFolderItem>();
+            try
+            {
+                var vals = ApplicationData.Current.LocalSettings.Values;
+                if (vals.ContainsKey(AddedFoldersSettingsKey) && vals[AddedFoldersSettingsKey] is string raw && !string.IsNullOrWhiteSpace(raw))
+                {
+                    var lines = raw.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var line in lines)
+                    {
+                        var parts = line.Split('\t');
+                        if (parts.Length >= 4)
+                        {
+                            list.Add(new SavedFolderItem
+                            {
+                                Id = parts[0],
+                                Name = parts[1],
+                                Path = parts[2],
+                                Token = parts[3]
+                            });
+                        }
+                    }
+                }
+            }
+            catch { }
+            return list;
+        }
+
+        public static SavedFolderItem AddSavedFolder(StorageFolder folder, string token)
+        {
+            var list = LoadAddedFolders();
+            string path = folder.Path ?? "";
+            var existing = list.FirstOrDefault(x =>
+                (!string.IsNullOrEmpty(path) && string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase)) ||
+                string.Equals(x.Token, token, StringComparison.Ordinal));
+
+            if (existing != null)
+            {
+                existing.Name = folder.Name;
+                existing.Token = token;
+                PersistAddedFolders(list);
+                return existing;
+            }
+
+            var item = new SavedFolderItem
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Name = folder.Name,
+                Path = path,
+                Token = token
+            };
+            list.Add(item);
+            PersistAddedFolders(list);
+            return item;
+        }
+
+        public static void RemoveSavedFolder(string id)
+        {
+            var list = LoadAddedFolders().Where(x => x.Id != id).ToList();
+            PersistAddedFolders(list);
+        }
+
+        public static async Task<StorageFolder> GetFolderByTokenAsync(string token)
+        {
+            if (string.IsNullOrEmpty(token)) return null;
+            try
+            {
+                return await StorageApplicationPermissions.FutureAccessList.GetFolderAsync(token);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void PersistAddedFolders(List<SavedFolderItem> list)
+        {
+            var lines = list.Select(f => string.Join("\t", new[]
+            {
+                SanitizeSettingValue(f.Id),
+                SanitizeSettingValue(f.Name),
+                SanitizeSettingValue(f.Path),
+                SanitizeSettingValue(f.Token)
+            }));
+            ApplicationData.Current.LocalSettings.Values[AddedFoldersSettingsKey] = string.Join("\n", lines);
+        }
+
+        private static string SanitizeSettingValue(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            return value.Replace("\t", " ").Replace("\n", " ").Replace("\r", " ");
         }
 
         private static readonly HashSet<string> ImageExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

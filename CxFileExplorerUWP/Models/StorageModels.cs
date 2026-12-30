@@ -113,4 +113,12 @@ namespace CxFileExplorerUWP.Models
         public string Username { get; set; }
         public string RemotePath { get; set; }
     }
+
+    public class SavedFolderItem
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Path { get; set; }
+        public string Token { get; set; }
+    }
 }

@@ -200,6 +200,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -288,6 +289,15 @@
                                        HorizontalAlignment="Center" TextAlignment="Center" Margin="0,9,0,0" />
                         </StackPanel>
                     </Button>
+
+                    <!-- User-added custom folders (persisted across restarts) -->
+                    <Grid x:Name="AddedFoldersGrid" Grid.Row="2" Grid.ColumnSpan="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                    </Grid>
                 </Grid>
 
                 <!-- LIBRARY PANEL -->
@@ -296,6 +306,7 @@
                         <TranslateTransform x:Name="LibraryTabTransform" X="0" />
                     </Grid.RenderTransform>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
