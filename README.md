@@ -18,7 +18,7 @@ Download the assets from the latest [GitHub Release](../../releases/latest):
 3. Install the dependencies first:
    - `Microsoft.NET.CoreRuntime.1.1.appx`
    - `Microsoft.VCLibs.ARM.Debug.14.00.appx`
-4. Install **`CxFileExplorerUWP_1.0.0.0_ARM_Debug.appx`**.
+4. Install **`UltraFileExplorer.appx`**.
 
 ## Building
 Open `CxFileExplorerUWP.sln` in Visual Studio 2022 with the Universal Windows Platform development workload and Windows 10 SDK (`10.0.19041.0`), then build `Debug|ARM` or `Release|ARM`.
